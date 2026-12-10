@@ -1,0 +1,15 @@
+name: CI
+run-name: CI nv_key=${{ inputs.nv_key }}
+on:
+  workflow_dispatch:
+    inputs:
+      nv_key:
+        description: NeuroVantage idempotency key
+        required: true
+        type: string
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "the customer's tests run here"
