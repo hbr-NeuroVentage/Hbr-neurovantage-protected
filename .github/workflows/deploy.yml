@@ -1,0 +1,32 @@
+name: Deploy
+run-name: Deploy nv_key=${{ inputs.nv_key }}
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        required: true
+        type: string
+      environment:
+        required: true
+        type: string
+      nv_key:
+        required: true
+        type: string
+permissions:
+  contents: read
+  deployments: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the deployment of this digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ inputs.digest }}
+          TARGET_ENV: ${{ inputs.environment }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "not a digest"; exit 1; }
+          id=$(jq -n --arg ref "$GITHUB_SHA" --arg env "$TARGET_ENV" --arg digest "$DIGEST" \
+            '{ref:$ref, environment:$env, auto_merge:false, required_contexts:[], payload:{digest:$digest}}' \
+            | gh api -X POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=success
